@@ -1,43 +1,23 @@
----
-made_by: "Conner Ward via Opus 5.5 2026"
----
+Hurt the wrong villager and every town will know your face.
 
-Hurt the wrong villager and the whole road remembers.
+Steal from a village chest or cut down a villager in front of the neighbours, and a price goes on your head. Within moments your poster is nailed to house walls along the streets of every village in the world, your face staring out beside the reward. Villagers turn their backs when you ask to trade. Iron golems stop watching the skyline and start watching you. And somewhere, another player is carrying a copy of your poster.
 
 <!-- gallery -->
 
-**Bounty Law** puts a price on your head. Hit or kill a villager or an iron golem where someone can see you, break open a village chest, or rob a trader on a Caravan Roads road, and your crimes add up to a bounty. Cross a line and villagers stop trading with you, golems come for you, and your name goes up on the Bounty Board for any hunter to take.
+- **Your face on every wall.** Wanted posters appear across every village, spread between the wanted players by the size of their bounty, with the reward ticking along as it changes.
+- **A notice board in each village.** Find the Bounty Board by the bell: it pins the four biggest bounties, each with a face, a name and a price.
+- **Hunt or be hunted.** Take a poster from the board and the bounty is yours to collect when you bring your target down, or wear them to a quarter health and arrest them in shackles.
+- **Villages that remember.** Trade is refused and golems come for you, until the heat fades with the days.
+- **Stamped, not erased.** When a bounty is collected the poster stays up under a red CLAIMED stamp; a paid fine or a lapsed price gets PARDONED. Then it comes down.
 
-## How it works
-- **Crimes add points.** Assault, murder, killing a golem, theft from a village container, and piracy on a trade road each add points. Witnesses count: a villager or golem has to see you, except on the road.
-- **Points become a bounty and a wanted level.** Noticed, wanted, outlaw. The bounty is paid in the world's currency.
-- **Wanted means trouble.** Villagers refuse to trade. Iron golems hunt you on sight.
-- **The Bounty Board.** Craft one, or find one beside the bell of a village. It pins the four biggest bounties on its front face, each a mini poster with the face, name and live reward, and it updates as bounties change. Right-click to read the list, sneak and right-click to take a **Wanted Poster**. The target is told your name.
-- **Posters on the wall.** Use a Wanted Poster on the side of a block to hang it like a painting. It shows WANTED, the target's face (from their skin), their name and the live bounty. When the bounty clears, the poster stays up with a red CLAIMED stamp (a hunter collected) or PARDONED stamp (the fine was paid or it lapsed). Break it to get the poster back.
-- **The poster is the contract.** Kill the target while you carry their poster and you are paid out of their purse. Hit them down to a quarter health and use the poster on them to arrest them instead.
-- **Ways out.** Lay low (points fade each game day), pay the fine with `/bounty pay`, or take the hit.
+## Getting started
+Craft a Bounty Board from planks and paper, or find one in a village. Commit a crime where a villager can see you and check your status with /bounty. Sneak and use a board to take a poster, and use a poster on any wall to hang it yourself. Rewards are paid in your world's currency, and most of this is configurable.
 
-## For modpack makers
-- **Who collects is a setting.** `claimMode`: `contract` (poster holders only, the default), `any_kill` (anyone who kills a wanted player), or `enforcers_only`.
-- **A faction can enforce it.** Add entity types to the `tradewind_bounty_law:enforcers` tag (a navy, a town guard) and they hunt wanted players. Mods can also read and write the ledger through `BountyLawApi` and listen for `WantedLevelChangedEvent`.
-- **Piracy** needs Caravan Roads and uses the `tradewind_bounty_law:caravan_folk` tag.
-- `villageBoards` (default on) places a Bounty Board beside each village's bell when the village first loads. No other mod needed.
-- Every crime's points, the level thresholds, decay and the trade and enforcer levels are in `tradewind_bounty_law-common.toml`.
-
-## Compatibility
-- **Tradewind Currency** (part of Tradewind Lib): optional. All money goes through it; without it a fallback item is used (emerald by default, set in the config).
-- **Caravan Roads**: optional. Turns on piracy along its roads.
-- **Cuffed Ported**: optional. An arrest shackles the target. Without it the target is slowed for 30 seconds.
+## Works with
+- **Cuffed Ported:** an arrest puts real shackles on the target.
+- **Caravan Roads:** robbing travellers on the trade roads counts as piracy.
+- **Tradewind Lib:** rewards and fines use your world's currency, not just emeralds.
 
 ## Requirements
 - Minecraft 1.21.1, NeoForge
 - Install on both client and server.
-
-## Good to know
-- Nothing about vanilla villages, golems or trading changes for players with a clean name.
-- Operators can use `/bounty add`, `/bounty clear` and `/bounty selftest`.
-
----
-
-**Tradewind** · mods for life on the road and at sea: travel, trade, towns and the people in them.
-Every Tradewind mod works on its own; together they make the world feel lived in.

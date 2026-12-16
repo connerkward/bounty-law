@@ -12,6 +12,8 @@ public final class PosterData {
     public String skin = "";
     public long bounty;
     public PosterState state = PosterState.LIVE;
+    /** Game time the poster was stamped (0 while live, or unknown for an older poster). Server only; not drawn. */
+    public long clearedAt;
 
     public PosterData() {}
 
@@ -26,6 +28,7 @@ public final class PosterData {
         t.putString("skin", skin);
         t.putLong("bounty", bounty);
         t.putByte("state", (byte) state.ordinal());
+        t.putLong("cleared", clearedAt);
         return t;
     }
 
@@ -36,12 +39,13 @@ public final class PosterData {
         d.skin = t.getString("skin");
         d.bounty = t.getLong("bounty");
         d.state = PosterState.of(t.getByte("state"));
+        d.clearedAt = t.getLong("cleared");
         return d;
     }
 
     public boolean sameAs(PosterData o) {
-        return o != null && Objects.equals(id, o.id) && name.equals(o.name) && skin.equals(o.skin) && bounty == o.bounty && state == o.state;
+        return o != null && Objects.equals(id, o.id) && name.equals(o.name) && skin.equals(o.skin) && bounty == o.bounty && state == o.state && clearedAt == o.clearedAt;
     }
 
-    public PosterData copy() { return new PosterData(id, name, skin, bounty, state); }
+    public PosterData copy() { PosterData d = new PosterData(id, name, skin, bounty, state); d.clearedAt = clearedAt; return d; }
 }

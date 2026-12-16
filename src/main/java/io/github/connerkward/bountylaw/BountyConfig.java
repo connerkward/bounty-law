@@ -13,7 +13,9 @@ public final class BountyConfig {
     private static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.ConfigValue<String> CLAIM_MODE;
     private static final ModConfigSpec.BooleanValue PAY_MINT;
-    private static final ModConfigSpec.BooleanValue VILLAGE_BOARDS;
+    private static final ModConfigSpec.BooleanValue VILLAGE_BOARDS, PLASTER;
+    private static final ModConfigSpec.IntValue POSTERS_PER_VILLAGE;
+    private static final ModConfigSpec.DoubleValue CLAIMED_DAYS;
     private static final Map<Crime, ModConfigSpec.IntValue> CRIME = new EnumMap<>(Crime.class);
     private static final ModConfigSpec.IntValue WITNESS_RADIUS;
     private static final ModConfigSpec.IntValue L1, L2, L3;
@@ -36,6 +38,12 @@ public final class BountyConfig {
                 .define("payMinted", false);
         VILLAGE_BOARDS = b.comment("Place a Bounty Board beside the bell of each village when it is first loaded (new and existing villages).")
                 .define("villageBoards", true);
+        PLASTER = b.comment("Hang the Wanted Posters of wanted players on house walls in every village (new and existing villages).")
+                .define("plasterTowns", true);
+        POSTERS_PER_VILLAGE = b.comment("Most posters hung automatically in one village (spread across the wanted players by bounty size).")
+                .defineInRange("postersPerVillage", 6, 0, 24);
+        CLAIMED_DAYS = b.comment("How long a CLAIMED or PARDONED poster stays up, in game days, before it is taken down or replaced.")
+                .defineInRange("claimedPosterDays", 1.0, 0.0, 100.0);
         b.push("crimes");
         for (Crime c : Crime.values())
             CRIME.put(c, b.comment("Points for " + c.key + (c.needsWitness ? " (needs a witness)" : " (no witness needed)"))
@@ -76,6 +84,9 @@ public final class BountyConfig {
     public static boolean enabled() { try { return !loaded() || ENABLED.get(); } catch (RuntimeException e) { return true; } }
     public static Claim.Mode claimMode() { try { return loaded() ? Claim.Mode.parse(CLAIM_MODE.get()) : Claim.Mode.CONTRACT; } catch (RuntimeException e) { return Claim.Mode.CONTRACT; } }
     public static boolean villageBoards() { try { return !loaded() || VILLAGE_BOARDS.get(); } catch (RuntimeException e) { return true; } }
+    public static boolean plasterTowns() { try { return !loaded() || PLASTER.get(); } catch (RuntimeException e) { return true; } }
+    public static int postersPerVillage() { try { return loaded() ? POSTERS_PER_VILLAGE.get() : 6; } catch (RuntimeException e) { return 6; } }
+    public static long claimedPosterTicks() { try { return (long) ((loaded() ? CLAIMED_DAYS.get() : 1.0) * 24000L); } catch (RuntimeException e) { return 24000L; } }
     public static boolean payMinted() { try { return loaded() && PAY_MINT.get(); } catch (RuntimeException e) { return false; } }
     public static int points(Crime c) { try { return loaded() ? CRIME.get(c).get() : c.defaultPoints; } catch (RuntimeException e) { return c.defaultPoints; } }
     public static int witnessRadius() { try { return loaded() ? WITNESS_RADIUS.get() : 16; } catch (RuntimeException e) { return 16; } }

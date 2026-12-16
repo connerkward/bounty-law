@@ -4,6 +4,14 @@ made_by: "Conner Ward via Opus 5.5 2026"
 
 # Changelog
 
+## 0.3.0
+Posters plastered across every town.
+- When a player becomes wanted, their Wanted Poster is hung automatically on house walls in every village, new and old, loaded now or later while they stay wanted. Up to 6 per village (`postersPerVillage`), spread across the wanted players by bounty size.
+- Posters go at eye height on plain village walls: never on doors, windows, trapdoors, trees, dirt or stone ground, and only on blocks inside the village's own structure pieces.
+- A claimed or pardoned poster stays up for a game day (`claimedPosterDays`), then is taken down or replaced by another wanted player's poster. Never more than the cap per village.
+- `plasterTowns` (default on) turns it off. Villages found in older worlds are plastered too.
+- Rewritten listing description.
+
 ## 0.2.0
 Posters you can see in the world.
 - Wanted Posters hang on walls (use the item on a block side). Face from the target's skin, name, live bounty; a red CLAIMED or PARDONED stamp when it clears. Breaking one gives the poster back.

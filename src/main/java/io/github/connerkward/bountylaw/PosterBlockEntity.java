@@ -44,15 +44,18 @@ public final class PosterBlockEntity extends BlockEntity implements Posters.Live
     /** Stamps the poster (CLAIMED or PARDONED) when its bounty cleared. */
     public void stamp(boolean claimed) {
         PosterState next = data.state.onClear(claimed);
-        if (next != data.state) { data.state = next; push(); }
+        if (next != data.state) { data.state = next; data.clearedAt = now(); push(); }
     }
 
     @Override
     public void refresh(MinecraftServer s) {
         if (data.id == null) return;
         PosterData next = Posters.read(s, data.id, data);
+        if (next.state != PosterState.LIVE && data.state == PosterState.LIVE && next.clearedAt == 0) next.clearedAt = now();
         if (!next.sameAs(data)) { data = next; push(); }
     }
+
+    private long now() { return level == null ? 0 : level.getGameTime(); }
 
     private void push() {
         setChanged();

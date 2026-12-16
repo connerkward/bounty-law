@@ -72,6 +72,11 @@ final class BountyCommand {
                                         }
                                     return 0;
                                 }))))
+                .then(Commands.literal("plasterreport").requires(s -> s.hasPermission(2)).executes(c -> {
+                    var lines = VillageBoards.report(c.getSource().getServer());
+                    for (String ln : lines) BountyLaw.LOG.info("PLASTER {}", ln);
+                    return lines.size();
+                }))
                 .then(Commands.literal("claim").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("hunter", EntityArgument.player())
                                 .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {

@@ -41,6 +41,8 @@ public final class VillageBoards extends SavedData {
 
     private static final class Entry {
         long chunk; BoundingBox box; int tries; boolean done; boolean placed;
+        long bell;                           // BlockPos.asLong of the bell, 0 = not found yet
+        final List<Long> posters = new ArrayList<>(); // poster positions we hung here
     }
 
     private final List<Entry> entries = new ArrayList<>();
@@ -59,6 +61,8 @@ public final class VillageBoards extends SavedData {
             int[] b = t.getIntArray("box");
             e.box = new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]);
             e.tries = t.getInt("tries"); e.done = t.getBoolean("done"); e.placed = t.getBoolean("placed");
+            e.bell = t.getLong("bell");
+            for (long l2 : t.getLongArray("posters")) e.posters.add(l2);
             v.entries.add(e);
         }
         return v;
@@ -72,6 +76,8 @@ public final class VillageBoards extends SavedData {
             t.putLong("chunk", e.chunk);
             t.putIntArray("box", new int[]{e.box.minX(), e.box.minY(), e.box.minZ(), e.box.maxX(), e.box.maxY(), e.box.maxZ()});
             t.putInt("tries", e.tries); t.putBoolean("done", e.done); t.putBoolean("placed", e.placed);
+            t.putLong("bell", e.bell);
+            t.putLongArray("posters", e.posters.stream().mapToLong(Long::longValue).toArray());
             l.add(t);
         }
         tag.put("v", l);
@@ -80,7 +86,7 @@ public final class VillageBoards extends SavedData {
 
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load e) {
-        if (!BountyConfig.enabled() || !BountyConfig.villageBoards()) return;
+        if (!BountyConfig.enabled() || !(BountyConfig.villageBoards() || BountyConfig.plasterTowns())) return;
         if (!(e.getLevel() instanceof ServerLevel sl)) return;
         ChunkAccess c = e.getChunk();
         if (c.getAllStarts().isEmpty()) return;
@@ -96,7 +102,7 @@ public final class VillageBoards extends SavedData {
 
     /** Server thread, every sweep: take new villages off the queue, then try the pending ones. */
     static void sweep(MinecraftServer s) {
-        if (!BountyConfig.enabled() || !BountyConfig.villageBoards()) { QUEUE.clear(); return; }
+        if (!BountyConfig.enabled() || !(BountyConfig.villageBoards() || BountyConfig.plasterTowns())) { QUEUE.clear(); return; }
         Seen q;
         List<Seen> later = new ArrayList<>();
         while ((q = QUEUE.poll()) != null) {
@@ -124,8 +130,24 @@ public final class VillageBoards extends SavedData {
                 else if (r == 0 && allLoaded(sl, e.box) && Spots.giveUp(++e.tries)) { e.done = true; changed = true; }
                 else if (r == 0) changed = true;
             }
+            if (BountyConfig.plasterTowns()) {
+                for (Entry e : v.entries) if (e.done && Plastering.sweep(sl, e.box, e.chunk, e.posters, () -> e.bell, b -> e.bell = b)) changed = true;
+            }
             if (changed) v.setDirty();
         }
+    }
+
+    /** Test report: every village we know, its poster count and what each poster hangs on. */
+    public static List<String> report(MinecraftServer s) {
+        List<String> out = new ArrayList<>();
+        for (ServerLevel sl : s.getAllLevels()) {
+            for (Entry e : get(sl).entries) {
+                out.add("village chunk " + new ChunkPos(e.chunk) + " done=" + e.done + " bell=" + (e.bell == 0 ? "?" : BlockPos.of(e.bell).toShortString())
+                        + " posters=" + e.posters.size());
+                out.addAll(Plastering.report(sl, e.posters));
+            }
+        }
+        return out;
     }
 
     private static ServerLevel levelOf(MinecraftServer s, String dim) {
@@ -148,7 +170,9 @@ public final class VillageBoards extends SavedData {
         BountyLaw.LOG.debug("Village board: bell search at {} -> {}", center.toShortString(), bell);
         if (bell.isEmpty() || !box.isInside(bell.get())) return 0;
         BlockPos b = bell.get();
+        e.bell = b.asLong();
         if (!sl.hasChunk(b.getX() >> 4, b.getZ() >> 4)) return -1;
+        if (!BountyConfig.villageBoards()) return 1; // bell found; no board wanted
         for (int[] o : Spots.around(2, 4)) {
             for (int dy = 2; dy >= -3; dy--) {
                 BlockPos p = new BlockPos(b.getX() + o[0], b.getY() + dy, b.getZ() + o[1]);
