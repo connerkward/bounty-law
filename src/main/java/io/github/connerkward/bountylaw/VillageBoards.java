@@ -137,6 +137,12 @@ public final class VillageBoards extends SavedData {
         }
     }
 
+    /** Is the position inside (or within 8 blocks of) a village we know? Used to record what players build. */
+    static boolean insideKnownVillage(ServerLevel sl, BlockPos pos) {
+        for (Entry e : get(sl).entries) if (e.box.inflatedBy(8).isInside(pos)) return true;
+        return false;
+    }
+
     /** Test report: every village we know, its poster count and what each poster hangs on. */
     public static List<String> report(MinecraftServer s) {
         List<String> out = new ArrayList<>();

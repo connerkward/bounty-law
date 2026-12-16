@@ -56,7 +56,7 @@ final class Plastering {
             }
             BlockState ps = sl.getBlockState(p);
             Direction pf = ps.getValue(WantedPosterBlock.FACING);
-            if (!okWall(sl, p.relative(pf.getOpposite()), pf)) { // an older poster on a tree or a bad wall: take it down
+            if (!okWall(sl, p.relative(pf.getOpposite()), pf) || PlayerBuilds.touched(sl, p.relative(pf.getOpposite()))) { // an older poster on a tree or a bad wall: take it down
                 sl.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
                 it.remove(); changed = true; continue;
             }
@@ -129,7 +129,10 @@ final class Plastering {
     }
 
     /** Air cells one block above the street (eye height) with a solid, exposed, village-looking wall behind them. */
-    static List<Plaster.Spot> candidates(ServerLevel sl, BlockPos bell) {
+    static List<Plaster.Spot> candidates(ServerLevel sl, BlockPos bell) { return candidates(sl, bell, true); }
+
+    static List<Plaster.Spot> candidates(ServerLevel sl, BlockPos bell, boolean honourRecord) {
+        PlayerBuilds pb = honourRecord ? PlayerBuilds.get(sl) : null;
         List<Plaster.Spot> out = new ArrayList<>();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -RADIUS; dx <= RADIUS; dx++)
@@ -138,6 +141,7 @@ final class Plastering {
                     p.set(bell.getX() + dx, bell.getY() + dy, bell.getZ() + dz);
                     if (!sl.hasChunkAt(p)) continue;
                     if (!sl.getBlockState(p).isAir() || !sl.getBlockState(p.above()).isAir()) continue;
+                    if (pb != null && pb.record.touched(p.asLong())) continue;
                     // eye height: the cell under the poster is the one a player stands in, the street is one further down
                     BlockPos stand = p.below();
                     if (!sl.getBlockState(stand).isAir()) continue;
@@ -146,6 +150,7 @@ final class Plastering {
                     if (!bs.isFaceSturdy(sl, floor, Direction.UP) || !bs.getFluidState().isEmpty()) continue;
                     for (int d = 0; d < 4; d++) {
                         BlockPos w = p.relative(DIRS[d]);
+                        if (pb != null && pb.record.touched(w.asLong())) continue; // a player built or broke this block
                         if (okWall(sl, w, DIRS[d].getOpposite()))
                             out.add(new Plaster.Spot(p.getX(), p.getY(), p.getZ(), Plaster.facingForWall(d)));
                     }

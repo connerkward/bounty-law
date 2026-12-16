@@ -17,6 +17,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -77,6 +78,12 @@ final class BountyCommand {
                     for (String ln : lines) BountyLaw.LOG.info("PLASTER {}", ln);
                     return lines.size();
                 }))
+                // lean check: a fake player builds a wall of stone bricks with real place events; how many poster spots does it offer?
+                .then(Commands.literal("buildcheck").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos()).executes(c -> {
+                            var base = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "pos");
+                            return buildCheck(c.getSource(), base);
+                        })))
                 .then(Commands.literal("claim").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("hunter", EntityArgument.player())
                                 .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
@@ -285,6 +292,43 @@ final class BountyCommand {
         BountyLaw.LOG.info("SELFTEST {}", msg);
         src.sendSuccess(() -> Component.literal(msg), false);
         return fails == 0 ? 1 : 0;
+    }
+
+    private static int buildCheck(CommandSourceStack src, net.minecraft.core.BlockPos base) {
+        ServerLevel lvl = src.getLevel();
+        ServerPlayer b = fake(lvl, "builder", net.minecraft.world.phys.Vec3.atCenterOf(base));
+        b.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var bell = new net.minecraft.core.BlockPos(base.getX(), base.getY(), base.getZ());
+        java.util.Set<Long> wall = new java.util.HashSet<>();
+        // a 6 wide, 3 high wall of stone bricks along x, laid on the ground at base with real placement
+        for (int x = 0; x < 6; x++)
+            for (int y = 0; y < 3; y++) {
+                var below = base.offset(x, y - 1, 0);
+                var target = base.offset(x, y, 0);
+                b.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.STONE_BRICKS, 1));
+                var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(below).add(0, 0.5, 0), net.minecraft.core.Direction.UP, below, false);
+                var r = b.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(lvl, b, net.minecraft.world.InteractionHand.MAIN_HAND, b.getMainHandItem(), hit));
+                if (lvl.getBlockState(target).is(Blocks.STONE_BRICKS)) wall.add(target.asLong());
+            }
+        int placed = wall.size();
+        int recorded = 0;
+        for (long l : wall) if (PlayerBuilds.touched(lvl, net.minecraft.core.BlockPos.of(l))) recorded++;
+        int spotsWith = 0, spotsWithout = 0;
+        for (boolean honour : new boolean[]{true, false}) {
+            var spots = Plastering.candidates(lvl, bell, honour);
+            int n = 0;
+            for (var sp : spots) {
+                var w = new net.minecraft.core.BlockPos(sp.x(), sp.y(), sp.z()).relative(net.minecraft.core.Direction.from3DDataValue(0));
+                var dirs = new net.minecraft.core.Direction[]{net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST};
+                var wp = new net.minecraft.core.BlockPos(sp.x(), sp.y(), sp.z()).relative(dirs[io.github.connerkward.bountylaw.core.Plaster.facingForWall(sp.facing())]);
+                if (wall.contains(wp.asLong()) || wall.contains(new net.minecraft.core.BlockPos(sp.x(), sp.y(), sp.z()).asLong())) n++;
+            }
+            if (honour) spotsWith = n; else spotsWithout = n;
+        }
+        String msg = "buildcheck: placed " + placed + " of 18 wall blocks, recorded " + recorded + ", poster spots on the wall: " + spotsWithout + " without the record, " + spotsWith + " with it";
+        BountyLaw.LOG.info("BUILDCHECK {}", msg);
+        src.sendSuccess(() -> Component.literal(msg), false);
+        return spotsWith == 0 ? 1 : 0;
     }
 
     private static ServerPlayer fake(ServerLevel lvl, String name, net.minecraft.world.phys.Vec3 pos) {

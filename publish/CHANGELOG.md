@@ -4,6 +4,10 @@ made_by: "Conner Ward via Opus 5.5 2026"
 
 # Changelog
 
+## 0.3.1
+- Wanted posters are never hung on or against blocks a player placed or broke inside a village. The mod now records them (capped, cleared when a block is broken back), so a wall you build in a village stays poster-free. Blocks placed before this mod was installed cannot be known.
+- Poster text and look unchanged; new gallery screenshots.
+
 ## 0.3.0
 Posters plastered across every town.
 - When a player becomes wanted, their Wanted Poster is hung automatically on house walls in every village, new and old, loaded now or later while they stay wanted. Up to 6 per village (`postersPerVillage`), spread across the wanted players by bounty size.

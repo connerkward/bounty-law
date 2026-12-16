@@ -64,6 +64,7 @@ public final class BountyLaw {
         NeoForge.EVENT_BUS.register(CrimeEvents.class);
         NeoForge.EVENT_BUS.register(Posters.class);
         NeoForge.EVENT_BUS.register(VillageBoards.class);
+        NeoForge.EVENT_BUS.register(PlayerBuilds.class);
         NeoForge.EVENT_BUS.addListener(BountyCommand::register);
     }
 

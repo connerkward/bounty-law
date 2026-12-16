@@ -49,28 +49,28 @@
   "gallery": [
     {
       "file": "bounty-law-posters-04-town.png",
-      "title": "Plastered across town",
-      "description": "Wanted posters hung beside the shuttered windows of a village house, each with the target's face, name and live reward."
+      "title": "A claimed bounty beside a live one",
+      "description": "A house in a village plastered with wanted posters: one under a red CLAIMED stamp, one still live, on either side of the shuttered window."
     },
     {
-      "file": "bounty-law-posters-06-town.png",
-      "title": "On every street",
-      "description": "A poster on a cobblestone house wall at eye height, with the villagers close by."
+      "file": "bounty-law-posters-03-street.png",
+      "title": "Plastered across town",
+      "description": "A village street with posters on the house walls and villagers going about their day."
     },
     {
       "file": "bounty-law-posters-05-town.png",
-      "title": "Spread by bounty",
-      "description": "Bigger bounties get more posters. Here two different wanted players share one village corner."
+      "title": "Posters at eye height",
+      "description": "Close up: wanted posters flank a shuttered window, each with the target's face, name and live reward."
+    },
+    {
+      "file": "bounty-law-posters-06-town.png",
+      "title": "Claimed and live, side by side",
+      "description": "The CLAIMED poster stays up for a day beside the live ones before it comes down."
     },
     {
       "file": "bounty-law-posters-02-board.png",
       "title": "The Bounty Board",
       "description": "The village Bounty Board pins the four biggest bounties as mini posters."
-    },
-    {
-      "file": "bounty-law-posters-03-claimed.png",
-      "title": "A claimed bounty",
-      "description": "A claimed bounty stays up under a red CLAIMED stamp for a day before it comes down."
     }
   ],
   "export": {
