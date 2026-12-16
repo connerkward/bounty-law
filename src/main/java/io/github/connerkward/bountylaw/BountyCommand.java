@@ -50,6 +50,49 @@ final class BountyCommand {
                                     c.getSource().sendSuccess(() -> Component.literal("arrest: " + r), true);
                                     return r.equals("ok") ? 1 : 0;
                                 }))))
+                // operator test helpers: a stand-in wanted player, a poster for a ledger name, hanging the held poster like a use-click
+                .then(Commands.literal("fake").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .then(Commands.argument("points", IntegerArgumentType.integer(1, 10000)).executes(c -> {
+                                    String n = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name");
+                                    ServerPlayer f = fake(c.getSource().getLevel(), n, c.getSource().getPosition());
+                                    return Bounty.addPoints(f, IntegerArgumentType.getInteger(c, "points"), "command");
+                                }))))
+                .then(Commands.literal("poster").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("receiver", EntityArgument.player())
+                                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                                    ServerPlayer r = EntityArgument.getPlayer(c, "receiver");
+                                    String n = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name");
+                                    Ledger l = Bounty.ledger(c.getSource().getServer());
+                                    for (var en : l.entries().entrySet())
+                                        if (en.getValue().name.equalsIgnoreCase(n)) {
+                                            r.getInventory().placeItemBackInInventory(PosterItem.make(en.getKey(), en.getValue().name, en.getValue().skin,
+                                                    l.bounty(en.getKey(), BountyData.now(c.getSource().getServer()), BountyConfig.rules())));
+                                            return 1;
+                                        }
+                                    return 0;
+                                }))))
+                .then(Commands.literal("claim").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("hunter", EntityArgument.player())
+                                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                                    ServerPlayer f = fake(c.getSource().getLevel(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name"), c.getSource().getPosition());
+                                    Settle.settle(f, EntityArgument.getPlayer(c, "hunter"), false);
+                                    return 1;
+                                }))))
+                .then(Commands.literal("hang").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("wall", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .then(Commands.argument("face", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                                            ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                                            var wall = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "wall");
+                                            var face = net.minecraft.core.Direction.byName(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "face"));
+                                            if (face == null) return 0;
+                                            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(wall).relative(face, 0.5), face, wall, false);
+                                            var ctx = new net.minecraft.world.item.context.UseOnContext(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, p.getMainHandItem(), hit);
+                                            var r = p.getMainHandItem().useOn(ctx);
+                                            c.getSource().sendSuccess(() -> Component.literal("hang: " + r), false);
+                                            return r.consumesAction() ? 1 : 0;
+                                        })))))
                 .then(Commands.literal("selftest").requires(s -> s.hasPermission(2)).executes(c -> selftest(c.getSource()))));
     }
 
@@ -140,7 +183,7 @@ final class BountyCommand {
         Money.pay(mark, bm - 10);
         ServerPlayer hunter2 = fake(lvl, "hunter2_" + run, pos);
         hunter2.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        hunter2.getInventory().placeItemBackInInventory(PosterItem.make(mark.getUUID(), "mark", bm));
+        hunter2.getInventory().placeItemBackInInventory(PosterItem.make(mark.getUUID(), "mark", "", bm));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(mark, lvl.damageSources().playerAttack(hunter2)));
         if (!BountyConfig.payMinted()) check("poster holder paid the purse, short of the bounty (" + Money.count(hunter2) + " of " + bm + ")", Money.count(hunter2) == bm - 10 && Money.count(mark) == 0);
         check("poster consumed and ledger cleared", !PosterItem.holds(hunter2, mark.getUUID()) && Bounty.level(server, mark.getUUID()) == 0);
@@ -174,7 +217,7 @@ final class BountyCommand {
         Bounty.addPoints(arrestee, 60, "selftest");
         long b2 = Bounty.bounty(server, arrestee.getUUID());
         Money.pay(arrestee, b2 + 5);
-        hunter.getInventory().placeItemBackInInventory(PosterItem.make(arrestee.getUUID(), "arrestee", b2));
+        hunter.getInventory().placeItemBackInInventory(PosterItem.make(arrestee.getUUID(), "arrestee", "", b2));
         check("poster holder recognised", PosterItem.holds(hunter, arrestee.getUUID()));
         // 7. arrest: refused while healthy, allowed at low health
         String healthy = Settle.arrest(hunter, arrestee, false);
@@ -199,6 +242,40 @@ final class BountyCommand {
         Money.pay(payer, fine);
         check("fine paid and cleared", Settle.payFine(payer) == fine && Bounty.level(server, payer.getUUID()) == 0 && Money.count(payer) == 0);
         for (Villager x : v) if (x != null && x.isAlive()) x.discard();
+        // 10. hung posters follow the ledger: live amount, CLAIMED stamp, PARDONED stamp; the board pins the top wanted
+        var wall = net.minecraft.core.BlockPos.containing(pos.x - 6, pos.y + 1, pos.z);
+        lvl.setBlock(wall, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        lvl.setBlock(wall.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        var ppos = wall.east();
+        lvl.setBlock(ppos, BountyLaw.WANTED_POSTER_BLOCK.get().defaultBlockState().setValue(WantedPosterBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+        var ppos2 = wall.above().east();
+        lvl.setBlock(wall.above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        lvl.setBlock(ppos2, BountyLaw.WANTED_POSTER_BLOCK.get().defaultBlockState().setValue(WantedPosterBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+        ServerPlayer w1 = fake(lvl, "wanted1_" + run, pos), w2 = fake(lvl, "wanted2_" + run, pos), w3 = fake(lvl, "wanted3_" + run, pos);
+        Bounty.addPoints(w1, 60, "selftest");
+        var be1 = (PosterBlockEntity) lvl.getBlockEntity(ppos);
+        var be2 = (PosterBlockEntity) lvl.getBlockEntity(ppos2);
+        be1.setData(new PosterData(w1.getUUID(), "wanted1", "", 0, io.github.connerkward.bountylaw.core.PosterState.LIVE)); be1.refresh(server);
+        be2.setData(new PosterData(w2.getUUID(), "wanted2", "", 0, io.github.connerkward.bountylaw.core.PosterState.LIVE)); be2.refresh(server);
+        check("poster reads the live bounty (" + be1.data().bounty + ")", be1.data().bounty == Bounty.bounty(server, w1.getUUID()) && be1.data().bounty > 0);
+        check("poster of a clean target is pardoned at once", be2.data().state == io.github.connerkward.bountylaw.core.PosterState.PARDONED);
+        Bounty.addPoints(w1, 40, "selftest");
+        check("poster follows a raised bounty (" + be1.data().bounty + ")", be1.data().bounty == Bounty.bounty(server, w1.getUUID()));
+        var bpos = net.minecraft.core.BlockPos.containing(pos.x - 6, pos.y + 1, pos.z + 3);
+        lvl.setBlock(bpos, BountyLaw.BOUNTY_BOARD.get().defaultBlockState(), 3);
+        Bounty.addPoints(w3, 30, "selftest");
+        var board = (BoardBlockEntity) lvl.getBlockEntity(bpos);
+        board.refresh(server);
+        check("board pins wanted players (" + board.shown().size() + ")", board.shown().size() >= 2 && board.shown().get(0).bounty >= board.shown().get(1).bounty);
+        Settle.settle(w1, hunter, false);
+        check("claimed poster is stamped CLAIMED", be1.data().state == io.github.connerkward.bountylaw.core.PosterState.CLAIMED);
+        be2.setData(new PosterData(w3.getUUID(), "wanted3", "", Bounty.bounty(server, w3.getUUID()), io.github.connerkward.bountylaw.core.PosterState.LIVE));
+        Money.pay(w3, 100);
+        Settle.payFine(w3);
+        check("a paid fine stamps PARDONED", be2.data().state == io.github.connerkward.bountylaw.core.PosterState.PARDONED);
+        var drops = net.minecraft.world.level.block.Block.getDrops(lvl.getBlockState(ppos), lvl, ppos, be1);
+        check("drop gives the poster item back (" + drops.size() + ")", drops.size() == 1 && PosterItem.target(drops.get(0)) != null && PosterItem.target(drops.get(0)).equals(w1.getUUID()));
+        for (var bp : new net.minecraft.core.BlockPos[]{ppos, ppos2, bpos, wall, wall.above(), wall.below()}) lvl.setBlock(bp, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         String msg = "bounty selftest: " + (fails == 0 ? "ALL PASS" : fails + " FAILED");
         BountyLaw.LOG.info("SELFTEST {}", msg);
         src.sendSuccess(() -> Component.literal(msg), false);

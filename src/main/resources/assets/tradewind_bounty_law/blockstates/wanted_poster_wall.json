@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "tradewind_bounty_law:block/wanted_poster_wall", "y": 0}, "facing=east": {"model": "tradewind_bounty_law:block/wanted_poster_wall", "y": 90}, "facing=south": {"model": "tradewind_bounty_law:block/wanted_poster_wall", "y": 180}, "facing=west": {"model": "tradewind_bounty_law:block/wanted_poster_wall", "y": 270}}}

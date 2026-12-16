@@ -7,7 +7,7 @@ made_by: "Conner Ward via Opus 5.5 2026"
 Mod id `tradewind_bounty_law`. Crimes against villagers and trade-route traders build a bounty on the player.
 Pure ledger and claim rules are in `core/` and unit-tested without Minecraft.
 
-- Block: **Bounty Board** (planks + paper). Item: **Wanted Poster**.
+- Blocks: **Bounty Board** (planks + paper; also placed beside village bells), hung **Wanted Poster**. Item: **Wanted Poster**.
 - `/bounty`, `/bounty list`, `/bounty pay`; operators: `/bounty add|clear|arrest|selftest`.
 - Config: `config/tradewind_bounty_law-common.toml` (`claimMode`, crime points, levels, decay, fallback money).
 - Tags: `tradewind_bounty_law:enforcers`, `tradewind_bounty_law:caravan_folk` (entity types).

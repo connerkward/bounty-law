@@ -13,6 +13,7 @@ public final class BountyConfig {
     private static final ModConfigSpec.BooleanValue ENABLED;
     private static final ModConfigSpec.ConfigValue<String> CLAIM_MODE;
     private static final ModConfigSpec.BooleanValue PAY_MINT;
+    private static final ModConfigSpec.BooleanValue VILLAGE_BOARDS;
     private static final Map<Crime, ModConfigSpec.IntValue> CRIME = new EnumMap<>(Crime.class);
     private static final ModConfigSpec.IntValue WITNESS_RADIUS;
     private static final ModConfigSpec.IntValue L1, L2, L3;
@@ -33,6 +34,8 @@ public final class BountyConfig {
         PAY_MINT = b.comment("false (default): a claim is paid from the victim's purse, up to the bounty, nothing is minted.",
                 "true: the claimant is paid the full bounty out of thin air and the victim loses nothing.")
                 .define("payMinted", false);
+        VILLAGE_BOARDS = b.comment("Place a Bounty Board beside the bell of each village when it is first loaded (new and existing villages).")
+                .define("villageBoards", true);
         b.push("crimes");
         for (Crime c : Crime.values())
             CRIME.put(c, b.comment("Points for " + c.key + (c.needsWitness ? " (needs a witness)" : " (no witness needed)"))
@@ -72,6 +75,7 @@ public final class BountyConfig {
 
     public static boolean enabled() { try { return !loaded() || ENABLED.get(); } catch (RuntimeException e) { return true; } }
     public static Claim.Mode claimMode() { try { return loaded() ? Claim.Mode.parse(CLAIM_MODE.get()) : Claim.Mode.CONTRACT; } catch (RuntimeException e) { return Claim.Mode.CONTRACT; } }
+    public static boolean villageBoards() { try { return !loaded() || VILLAGE_BOARDS.get(); } catch (RuntimeException e) { return true; } }
     public static boolean payMinted() { try { return loaded() && PAY_MINT.get(); } catch (RuntimeException e) { return false; } }
     public static int points(Crime c) { try { return loaded() ? CRIME.get(c).get() : c.defaultPoints; } catch (RuntimeException e) { return c.defaultPoints; } }
     public static int witnessRadius() { try { return loaded() ? WITNESS_RADIUS.get() : 16; } catch (RuntimeException e) { return 16; } }

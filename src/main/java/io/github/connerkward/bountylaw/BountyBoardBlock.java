@@ -5,6 +5,13 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,8 +23,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** The village notice board: lists wanted players; sneak-use hands out a Wanted Poster. */
-public final class BountyBoardBlock extends Block {
-    public BountyBoardBlock(Properties p) { super(p); }
+public final class BountyBoardBlock extends Block implements EntityBlock {
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+
+    public BountyBoardBlock(Properties p) {
+        super(p);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext c) {
+        return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new BoardBlockEntity(pos, state); }
+
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
@@ -43,7 +67,7 @@ public final class BountyBoardBlock extends Block {
         for (UUID id : wanted) {
             if (id.equals(sp.getUUID()) || PosterItem.holds(sp, id)) continue;
             String name = l.entries().get(id).name;
-            sp.getInventory().placeItemBackInInventory(PosterItem.make(id, name, l.bounty(id, now, r)));
+            sp.getInventory().placeItemBackInInventory(PosterItem.make(id, name, l.entries().get(id).skin, l.bounty(id, now, r)));
             sp.sendSystemMessage(Component.translatable("message.tradewind_bounty_law.poster_taken", name).withStyle(ChatFormatting.GOLD));
             ServerPlayer target = s.getPlayerList().getPlayer(id);
             if (target != null)

@@ -95,6 +95,13 @@ public final class Money {
         return MoneyMath.format(n, item().getDescription().getString());
     }
 
+    /** Short form for tight spots: "8 em" (Tradewind Currency) or the fallback item's first two letters. */
+    public static String formatShort(long n) {
+        if (currencyMod()) return MoneyCurrency.formatShort(n);
+        String name = item().getDescription().getString().toLowerCase(java.util.Locale.ROOT);
+        return n + " " + name.substring(0, Math.min(2, name.length()));
+    }
+
     /** What the money is called, plural ("emeralds"). */
     public static String plural() {
         if (currencyMod()) return MoneyCurrency.plural();

@@ -36,7 +36,7 @@ public final class Settle {
                 victim.sendSystemMessage(Component.translatable(hunter != null ? "message.tradewind_bounty_law.seized_by"
                         : "message.tradewind_bounty_law.seized_crown", Money.format(paid)).withStyle(ChatFormatting.RED));
         }
-        Bounty.clear(victim);
+        Bounty.clear(victim, hunter != null);
         BountyLaw.LOG.info("Bounty settled: victim={} hunter={} bounty={} paid={}", victim.getGameProfile().getName(),
                 hunter == null ? (crown ? "crown" : "none") : hunter.getGameProfile().getName(), bounty, paid);
         return paid;

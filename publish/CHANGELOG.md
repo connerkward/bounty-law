@@ -4,6 +4,14 @@ made_by: "Conner Ward via Opus 5.5 2026"
 
 # Changelog
 
+## 0.2.0
+Posters you can see in the world.
+- Wanted Posters hang on walls (use the item on a block side). Face from the target's skin, name, live bounty; a red CLAIMED or PARDONED stamp when it clears. Breaking one gives the poster back.
+- The Bounty Board shows the top four wanted players on its front face as mini posters, updated live. It now faces the player when placed.
+- Bounty Boards appear beside the bell of villages (config `villageBoards`, default on), on first load of a village.
+- The live amount reaches clients only when the ledger changes, plus a 5 s sweep for decay. No per-tick polling.
+- Ops get test helpers: `/bounty fake`, `poster`, `hang`, `claim`.
+
 ## 0.1.0
 First public release.
 - Crimes (assault, murder, golem kill, village theft, piracy on Caravan Roads) build points, a bounty and a wanted level.

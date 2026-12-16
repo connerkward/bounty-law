@@ -3,7 +3,7 @@
   "item.tradewind_bounty_law.wanted_poster": "Wanted Poster",
   "item.tradewind_bounty_law.wanted_poster.named": "Wanted: %s",
   "item.tradewind_bounty_law.wanted_poster.reward": "Reward when posted: %s",
-  "item.tradewind_bounty_law.wanted_poster.how": "Kill the target, or use this on them at low health to arrest.",
+  "item.tradewind_bounty_law.wanted_poster.how": "Use on a wall to hang it. Kill the target, or use it on them at low health to arrest.",
   "message.tradewind_bounty_law.level_up": "You are now %s. Bounty: %s.",
   "message.tradewind_bounty_law.level_down": "Your name is cooling off: you are now %s.",
   "message.tradewind_bounty_law.cleared": "The villages have forgotten you. Your bounty is gone.",
@@ -30,5 +30,6 @@
   "message.tradewind_bounty_law.status_clean": "You have no bounty.",
   "message.tradewind_bounty_law.status": "You are %s. Bounty: %s. Use /bounty pay to settle it.",
   "message.tradewind_bounty_law.cannot_pay": "You cannot cover the fine of %s.",
-  "message.tradewind_bounty_law.paid": "You pay a fine of %s. You are clean."
+  "message.tradewind_bounty_law.paid": "You pay a fine of %s. You are clean.",
+  "block.tradewind_bounty_law.wanted_poster_wall": "Wanted Poster"
 }

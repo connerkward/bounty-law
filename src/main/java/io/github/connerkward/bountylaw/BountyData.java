@@ -28,7 +28,9 @@ public final class BountyData extends SavedData {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag e = list.getCompound(i);
             UUID id = NbtUtils.loadUUID(e.get("id"));
-            d.ledger.entries().put(id, new Ledger.Entry(e.getDouble("points"), e.getLong("stamp"), e.getString("name")));
+            Ledger.Entry en = new Ledger.Entry(e.getDouble("points"), e.getLong("stamp"), e.getString("name"));
+            en.skin = e.getString("skin");
+            d.ledger.entries().put(id, en);
         }
         return d;
     }
@@ -42,6 +44,7 @@ public final class BountyData extends SavedData {
             e.putDouble("points", en.getValue().points);
             e.putLong("stamp", en.getValue().stamp);
             e.putString("name", en.getValue().name);
+            e.putString("skin", en.getValue().skin);
             list.add(e);
         }
         tag.put("entries", list);

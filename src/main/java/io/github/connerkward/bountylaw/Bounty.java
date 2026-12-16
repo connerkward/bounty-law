@@ -35,14 +35,26 @@ public final class Bounty {
         long now = BountyData.now(s);
         int before = d.ledger.level(p.getUUID(), now, r);
         d.ledger.add(p.getUUID(), p.getGameProfile().getName(), pts, now, r);
+        String skin = skinOf(p);
+        if (!skin.isEmpty()) d.ledger.entries().get(p.getUUID()).skin = skin;
         d.setDirty();
         int after = d.ledger.level(p.getUUID(), now, r);
         if (after != before) changed(p, before, after, d.ledger.bounty(p.getUUID(), now, r));
+        Posters.onChange(s, p.getUUID(), 0);
         return after;
     }
 
-    /** Wipes the ledger entry. */
-    public static void clear(ServerPlayer p) {
+    /** The Mojang textures property value of a player's profile, or "" (offline-mode servers have none). */
+    static String skinOf(ServerPlayer p) {
+        var props = p.getGameProfile().getProperties().get("textures");
+        for (var pr : props) return pr.value();
+        return "";
+    }
+
+    public static void clear(ServerPlayer p) { clear(p, false); }
+
+    /** Wipes the ledger entry; hung posters get a CLAIMED stamp when {@code claimed}, else PARDONED. */
+    public static void clear(ServerPlayer p, boolean claimed) {
         MinecraftServer s = p.getServer();
         BountyData d = BountyData.get(s);
         long now = BountyData.now(s);
@@ -50,6 +62,7 @@ public final class Bounty {
         d.ledger.clear(p.getUUID());
         d.setDirty();
         if (before != 0) changed(p, before, 0, 0);
+        Posters.onChange(s, p.getUUID(), claimed ? 1 : 2);
     }
 
     private static void changed(ServerPlayer p, int before, int after, long bounty) {

@@ -35,6 +35,18 @@ public final class BountyLaw {
     public static final DeferredItem<PosterItem> WANTED_POSTER = ITEMS.registerItem("wanted_poster", PosterItem::new,
             new Item.Properties().stacksTo(1));
 
+    public static final DeferredBlock<WantedPosterBlock> WANTED_POSTER_BLOCK = BLOCKS.registerBlock("wanted_poster_wall", WantedPosterBlock::new,
+            BlockBehaviour.Properties.of().noCollission().instabreak().sound(net.minecraft.world.level.block.SoundType.WOOL).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+
+    static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BE_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<PosterBlockEntity>> POSTER_BE = BE_TYPES.register("wanted_poster_wall",
+            () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PosterBlockEntity::new, WANTED_POSTER_BLOCK.get()).build(null));
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<BoardBlockEntity>> BOARD_BE = BE_TYPES.register("bounty_board",
+            () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(BoardBlockEntity::new, BOUNTY_BOARD.get()).build(null));
+
     /** Mobs that hunt wanted players (the faction hook). */
     public static final TagKey<EntityType<?>> ENFORCERS = TagKey.create(Registries.ENTITY_TYPE, id("enforcers"));
     /** Trade-route traffic: hurting these near a road is piracy. */
@@ -44,11 +56,14 @@ public final class BountyLaw {
         container.registerConfig(ModConfig.Type.COMMON, BountyConfig.SPEC);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BE_TYPES.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(BOUNTY_BOARD_ITEM);
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(WANTED_POSTER);
         });
         NeoForge.EVENT_BUS.register(CrimeEvents.class);
+        NeoForge.EVENT_BUS.register(Posters.class);
+        NeoForge.EVENT_BUS.register(VillageBoards.class);
         NeoForge.EVENT_BUS.addListener(BountyCommand::register);
     }
 

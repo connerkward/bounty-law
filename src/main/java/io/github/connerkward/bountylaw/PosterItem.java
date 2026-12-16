@@ -3,7 +3,12 @@ package io.github.connerkward.bountylaw;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,11 +25,12 @@ import net.minecraft.world.level.Level;
 public final class PosterItem extends Item {
     public PosterItem(Properties p) { super(p); }
 
-    public static ItemStack make(UUID target, String name, long bounty) {
+    public static ItemStack make(UUID target, String name, String skin, long bounty) {
         ItemStack s = new ItemStack(BountyLaw.WANTED_POSTER.get());
         CompoundTag t = new CompoundTag();
         t.putUUID("target", target);
         t.putString("name", name);
+        t.putString("skin", skin == null ? "" : skin);
         t.putLong("bounty", bounty);
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
         s.set(DataComponents.CUSTOM_NAME, Component.translatable("item.tradewind_bounty_law.wanted_poster.named", name)
@@ -39,6 +45,42 @@ public final class PosterItem extends Item {
         if (cd == null) return null;
         CompoundTag t = cd.copyTag();
         return t.hasUUID("target") ? t.getUUID("target") : null;
+    }
+
+    /** The skin textures value stored on a poster stack (may be empty). */
+    public static String skin(ItemStack s) {
+        CustomData cd = s.get(DataComponents.CUSTOM_DATA);
+        return cd == null ? "" : cd.copyTag().getString("skin");
+    }
+
+    public static String nameOf(ItemStack s) {
+        CustomData cd = s.get(DataComponents.CUSTOM_DATA);
+        return cd == null ? "" : cd.copyTag().getString("name");
+    }
+
+    /** Using the poster on a wall side hangs it, like a painting. */
+    @Override
+    public InteractionResult useOn(UseOnContext c) {
+        Level level = c.getLevel();
+        Direction f = c.getClickedFace();
+        ItemStack s = c.getItemInHand();
+        UUID t = target(s);
+        if (t == null || f.getAxis().isVertical()) return InteractionResult.PASS;
+        BlockPos pos = c.getClickedPos().relative(f);
+        BlockState st = BountyLaw.WANTED_POSTER_BLOCK.get().defaultBlockState().setValue(WantedPosterBlock.FACING, f);
+        if (!level.getBlockState(pos).canBeReplaced() || !st.canSurvive(level, pos)) return InteractionResult.FAIL;
+        if (!level.isClientSide) {
+            level.setBlock(pos, st, 3);
+            if (level.getBlockEntity(pos) instanceof PosterBlockEntity be) {
+                PosterData d = new PosterData(t, nameOf(s), skin(s), s.get(DataComponents.CUSTOM_DATA).copyTag().getLong("bounty"),
+                        io.github.connerkward.bountylaw.core.PosterState.LIVE);
+                be.setData(d);
+                be.refresh(level.getServer());
+            }
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.PAINTING_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
+            if (c.getPlayer() == null || !c.getPlayer().getAbilities().instabuild) s.shrink(1);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     public static boolean holds(Player p, UUID target) {

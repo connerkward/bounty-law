@@ -2,7 +2,7 @@
   "mod_id": "tradewind_bounty_law",
   "display_name": "Bounty Law",
   "slug": "bounty-law",
-  "summary": "Crimes against villagers and trade-route traders build a bounty on you. Wanted posters, a Bounty Board, golems that hunt you, and hooks for a faction to enforce it.",
+  "summary": "Crimes against villagers and traders put a price on your head. Wanted posters hang on walls, the village Bounty Board pins the top four, and golems hunt you.",
   "license_id": "MIT",
   "version_from": "gradle.properties",
   "jar": "build/libs/bountylaw-neoforge-1.21.1-{version}.jar",
@@ -16,7 +16,12 @@
     "Adventure and RPG"
   ],
   "dependencies": [
-    {"name": "Cuffed Ported", "modrinth": "cuffed-ported", "curseforge": null, "type": "optional"}
+    {
+      "name": "Cuffed Ported",
+      "modrinth": "cuffed-ported",
+      "curseforge": null,
+      "type": "optional"
+    }
   ],
   "links": {
     "source": "https://github.com/connerkward/bounty-law",
@@ -29,7 +34,23 @@
     "icon": "publish/icon.png",
     "banner": "publish/banner.png"
   },
-  "gallery": [],
+  "gallery": [
+    {
+      "file": "bounty-law-posters-02-board.png",
+      "title": "The Bounty Board",
+      "description": "A village Bounty Board pinning the four biggest bounties, each with the target's face, name and live reward."
+    },
+    {
+      "file": "bounty-law-posters-01-hung.png",
+      "title": "Posters on a wall",
+      "description": "Wanted Posters hung on a stone wall like paintings: WANTED, the target's face, name and the live bounty."
+    },
+    {
+      "file": "bounty-law-posters-03-claimed.png",
+      "title": "A claimed bounty",
+      "description": "Once a bounty is claimed the poster stays up with a red CLAIMED stamp; a paid fine or a lapsed bounty stamps PARDONED."
+    }
+  ],
   "export": {
     "exclude": [
       "build/**",

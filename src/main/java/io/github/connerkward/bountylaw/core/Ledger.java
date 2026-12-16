@@ -13,6 +13,8 @@ public final class Ledger {
         public double points;
         public long stamp;
         public String name;
+        /** Mojang textures property value, for the poster face (may be empty). */
+        public String skin = "";
         public Entry(double points, long stamp, String name) { this.points = points; this.stamp = stamp; this.name = name; }
     }
 
@@ -36,7 +38,10 @@ public final class Ledger {
     public double add(UUID id, String name, double pts, long now, Rules r) {
         double cur = points(id, now, r);
         double next = Math.max(0, cur + pts);
-        entries.put(id, new Entry(next, now, name));
+        Entry old = entries.get(id);
+        Entry e = new Entry(next, now, name);
+        if (old != null) e.skin = old.skin;
+        entries.put(id, e);
         return next;
     }
 

@@ -15,5 +15,6 @@ final class MoneyCurrency {
     static boolean take(Player p, long n) { return Currency.take(p, n); }
     static void pay(Player p, long n) { Currency.pay(p, n); }
     static String format(long n) { return Currency.format(n); }
+    static String formatShort(long n) { return Currency.formatShort(n); }
     static String plural() { return Currency.def().plural(); }
 }
