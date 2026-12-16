@@ -1,0 +1,46 @@
+// bounty-law: theft and violence build a bounty, wanted posters, piracy on trade roads, an enforcer hook (NeoForge 1.21.1).
+// Build: ./gw build (JDK 21). The ledger and claim rules live in core/ (pure Java) and are unit-tested without Minecraft.
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.149'
+}
+
+version = mod_version
+group = 'io.github.connerkward.bountylaw'
+base { archivesName = 'bountylaw-neoforge-1.21.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+    runs {
+        server {
+            server()
+            gameDirectory = project.file('run')
+            programArgument '--nogui'
+        }
+    }
+    mods { tradewind_bounty_law { sourceSet(sourceSets.main) } }
+}
+
+dependencies {
+    // Tradewind Currency (inside Tradewind Lib): OPTIONAL dependency, compileOnly; fallback item in Money.
+    // Put the Tradewind Lib jar (from Modrinth, or built from its own repo) in libs/.
+    compileOnly files("libs/tradewind-lib-neoforge-1.21.1-${currency_version}.jar")
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed'; exceptionFormat 'full' }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+}
+tasks.named('jar') { from('LICENSE') }

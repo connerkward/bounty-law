@@ -1,0 +1,2 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["###", "#P#"], "key": {"#": {"tag": "minecraft:planks"}, "P": {"item": "minecraft:paper"}},
+ "result": {"id": "tradewind_bounty_law:bounty_board", "count": 1}}

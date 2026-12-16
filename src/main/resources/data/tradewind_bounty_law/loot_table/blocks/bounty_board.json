@@ -1,0 +1,1 @@
+{"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "tradewind_bounty_law:bounty_board"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}], "random_sequence": "tradewind_bounty_law:blocks/bounty_board"}

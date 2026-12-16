@@ -1,0 +1,42 @@
+{
+  "mod_id": "tradewind_bounty_law",
+  "display_name": "Bounty Law",
+  "slug": "bounty-law",
+  "summary": "Crimes against villagers and trade-route traders build a bounty on you. Wanted posters, a Bounty Board, golems that hunt you, and hooks for a faction to enforce it.",
+  "license_id": "MIT",
+  "version_from": "gradle.properties",
+  "jar": "build/libs/bountylaw-neoforge-1.21.1-{version}.jar",
+  "client_side": "required",
+  "server_side": "required",
+  "modrinth_categories": [
+    "game-mechanics",
+    "adventure"
+  ],
+  "curseforge_categories": [
+    "Adventure and RPG"
+  ],
+  "dependencies": [
+    {"name": "Cuffed Ported", "modrinth": "cuffed-ported", "curseforge": null, "type": "optional"}
+  ],
+  "links": {
+    "source": "https://github.com/connerkward/bounty-law",
+    "issues": "https://github.com/connerkward/bounty-law/issues"
+  },
+  "listing": {
+    "modrinth": "publish/MODRINTH.md",
+    "curseforge": "publish/CURSEFORGE.md",
+    "changelog": "publish/CHANGELOG.md",
+    "icon": "publish/icon.png",
+    "banner": "publish/banner.png"
+  },
+  "gallery": [],
+  "export": {
+    "exclude": [
+      "build/**",
+      "run/**",
+      ".gradle/**",
+      "libs/**"
+    ],
+    "jar_exclude": []
+  }
+}

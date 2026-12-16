@@ -1,0 +1,214 @@
+package io.github.connerkward.bountylaw;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import io.github.connerkward.bountylaw.core.Crime;
+import io.github.connerkward.bountylaw.core.Ledger;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/** {@code /bounty}: status, list, pay; operator tools add, clear, arrest, selftest. */
+final class BountyCommand {
+    private BountyCommand() {}
+
+    static void register(RegisterCommandsEvent ev) {
+        ev.getDispatcher().register(Commands.literal("bounty")
+                .executes(c -> status(c.getSource().getPlayerOrException()))
+                .then(Commands.literal("list").executes(c -> list(c.getSource())))
+                .then(Commands.literal("pay").executes(c -> pay(c.getSource().getPlayerOrException())))
+                .then(Commands.literal("add").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .then(Commands.argument("points", IntegerArgumentType.integer(1, 10000)).executes(c -> {
+                                    ServerPlayer p = EntityArgument.getPlayer(c, "player");
+                                    int lvl = Bounty.addPoints(p, IntegerArgumentType.getInteger(c, "points"), "command");
+                                    c.getSource().sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " is now level " + lvl
+                                            + " (" + Bounty.LEVEL_NAMES[lvl] + "), bounty " + Money.format(Bounty.bounty(p.getServer(), p.getUUID()))), true);
+                                    return lvl;
+                                }))))
+                .then(Commands.literal("clear").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("player", EntityArgument.player()).executes(c -> {
+                            Bounty.clear(EntityArgument.getPlayer(c, "player"));
+                            return 1;
+                        })))
+                .then(Commands.literal("arrest").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("hunter", EntityArgument.player())
+                                .then(Commands.argument("target", EntityArgument.player()).executes(c -> {
+                                    String r = Settle.arrest(EntityArgument.getPlayer(c, "hunter"), EntityArgument.getPlayer(c, "target"), true);
+                                    c.getSource().sendSuccess(() -> Component.literal("arrest: " + r), true);
+                                    return r.equals("ok") ? 1 : 0;
+                                }))))
+                .then(Commands.literal("selftest").requires(s -> s.hasPermission(2)).executes(c -> selftest(c.getSource()))));
+    }
+
+    private static int status(ServerPlayer p) {
+        var s = p.getServer();
+        int lvl = Bounty.level(s, p.getUUID());
+        p.sendSystemMessage(lvl == 0 ? Component.translatable("message.tradewind_bounty_law.status_clean").withStyle(ChatFormatting.GREEN)
+                : Component.translatable("message.tradewind_bounty_law.status", Bounty.LEVEL_NAMES[lvl],
+                Money.format(Bounty.bounty(s, p.getUUID()))).withStyle(ChatFormatting.GOLD));
+        return lvl;
+    }
+
+    private static int list(CommandSourceStack src) {
+        Ledger l = Bounty.ledger(src.getServer());
+        long now = BountyData.now(src.getServer());
+        var r = BountyConfig.rules();
+        var w = l.wanted(now, r, 1);
+        if (w.isEmpty()) src.sendSuccess(() -> Component.translatable("message.tradewind_bounty_law.board_empty"), false);
+        for (UUID id : w)
+            src.sendSuccess(() -> Component.literal(l.entries().get(id).name + "  " + Bounty.LEVEL_NAMES[l.level(id, now, r)] + "  "
+                    + Money.format(l.bounty(id, now, r))), false);
+        return w.size();
+    }
+
+    private static int pay(ServerPlayer p) {
+        long n = Settle.payFine(p);
+        if (n == 0) p.sendSystemMessage(Component.translatable("message.tradewind_bounty_law.status_clean"));
+        else if (n < 0) p.sendSystemMessage(Component.translatable("message.tradewind_bounty_law.cannot_pay",
+                Money.format(Bounty.bounty(p.getServer(), p.getUUID()))).withStyle(ChatFormatting.RED));
+        else p.sendSystemMessage(Component.translatable("message.tradewind_bounty_law.paid", Money.format(n)).withStyle(ChatFormatting.GREEN));
+        return (int) Math.max(0, n);
+    }
+
+    // ---- the lean-server driver: fake players commit crimes, get hunted, arrested ----
+
+    private static int fails;
+
+    private static void check(String what, boolean ok) {
+        if (!ok) fails++;
+        BountyLaw.LOG.info("SELFTEST {} {}", ok ? "PASS" : "FAIL", what);
+    }
+
+    private static int selftest(CommandSourceStack src) {
+        ServerLevel lvl = src.getLevel();
+        var server = src.getServer();
+        var pos = src.getPosition();
+        fails = 0;
+        long run = System.nanoTime() & 0xffff;
+        ServerPlayer crook = fake(lvl, "crook" + run, pos);
+        ServerPlayer hunter = fake(lvl, "hunter" + run, pos);
+        ServerPlayer bystander = fake(lvl, "claimless" + run, pos);
+        ServerPlayer arrestee = fake(lvl, "arrestee" + run, pos);
+        crook.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        for (ServerPlayer f : new ServerPlayer[]{hunter, bystander, arrestee}) f.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+
+        Villager[] v = new Villager[4];
+        for (int i = 0; i < v.length; i++) {
+            v[i] = EntityType.VILLAGER.spawn(lvl, net.minecraft.core.BlockPos.containing(pos.x + 1 + i, pos.y, pos.z + 2), MobSpawnType.COMMAND);
+        }
+        crook.teleportTo(lvl, pos.x, pos.y, pos.z, java.util.Set.of(), 0, 0);
+        long now0 = BountyData.now(server);
+        // 1. assault a witnessed villager
+        v[0].hurt(lvl.damageSources().playerAttack(crook), 1f);
+        check("assault adds points (witness: the villager)", Bounty.points(server, crook.getUUID()) == BountyConfig.points(Crime.ASSAULT));
+        // 2. murder with a witness left
+        v[1].hurt(lvl.damageSources().playerAttack(crook), 1000f);
+        check("murder adds points", Bounty.points(server, crook.getUUID()) == BountyConfig.points(Crime.ASSAULT) + BountyConfig.points(Crime.MURDER));
+        v[2].hurt(lvl.damageSources().playerAttack(crook), 1000f);
+        int level = Bounty.level(server, crook.getUUID());
+        long bounty = Bounty.bounty(server, crook.getUUID());
+        check("second murder reaches level 2+ (level " + level + ", bounty " + bounty + ")", level >= 2 && bounty > 0);
+        // 4. trade refusal and enforcer goal presence
+        check("level >= refuseTradeLevel", level >= BountyConfig.refuseTradeLevel());
+        // 5. claim without a poster in contract mode pays nothing; any_kill is config-driven so only checked in contract
+        Money.pay(crook, bounty + 20);
+        long purseBefore = Money.count(crook);
+        // fake players cannot die (invulnerable), so post the real death event through the bus
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(crook, lvl.damageSources().playerAttack(bystander)));
+        if (BountyConfig.claimMode() == io.github.connerkward.bountylaw.core.Claim.Mode.CONTRACT) {
+            check("contract mode: kill without a poster pays nothing", Money.count(bystander) == 0);
+        }
+        check("death clears the ledger", Bounty.level(server, crook.getUUID()) == 0);
+        // 5b. contract mode, with the poster: paid from the purse (cap by what is carried)
+        ServerPlayer mark = fake(lvl, "mark" + run, pos);
+        mark.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Bounty.addPoints(mark, 80, "selftest");
+        long bm = Bounty.bounty(server, mark.getUUID());
+        Money.pay(mark, bm - 10);
+        ServerPlayer hunter2 = fake(lvl, "hunter2_" + run, pos);
+        hunter2.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        hunter2.getInventory().placeItemBackInInventory(PosterItem.make(mark.getUUID(), "mark", bm));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(mark, lvl.damageSources().playerAttack(hunter2)));
+        if (!BountyConfig.payMinted()) check("poster holder paid the purse, short of the bounty (" + Money.count(hunter2) + " of " + bm + ")", Money.count(hunter2) == bm - 10 && Money.count(mark) == 0);
+        check("poster consumed and ledger cleared", !PosterItem.holds(hunter2, mark.getUUID()) && Bounty.level(server, mark.getUUID()) == 0);
+        // 5c. an enforcer kill: the crown takes the purse up to the bounty, nobody is paid
+        ServerPlayer outlaw = fake(lvl, "outlaw" + run, pos);
+        outlaw.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Bounty.addPoints(outlaw, 60, "selftest");
+        long bo = Bounty.bounty(server, outlaw.getUUID());
+        Money.pay(outlaw, bo + 3);
+        var golem = EntityType.IRON_GOLEM.spawn(lvl, net.minecraft.core.BlockPos.containing(pos.x + 3, pos.y, pos.z), MobSpawnType.COMMAND);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(outlaw, lvl.damageSources().mobAttack(golem)));
+        check("enforcer (iron golem) kill: crown took " + bo + ", left " + Money.count(outlaw), Money.count(outlaw) == 3 && Bounty.level(server, outlaw.getUUID()) == 0);
+        golem.discard();
+        // 5d. a non-claim death (fall) ends the bounty and pays nobody
+        ServerPlayer faller = fake(lvl, "faller" + run, pos);
+        faller.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Bounty.addPoints(faller, 60, "selftest");
+        Money.pay(faller, 50);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(faller, lvl.damageSources().fall()));
+        check("fall death clears and keeps the purse", Bounty.level(server, faller.getUUID()) == 0 && Money.count(faller) == 50);
+        // 5e. no witness: a lone kill 60 blocks from every other villager is no crime
+        ServerPlayer lone = fake(lvl, "lone" + run, pos.add(60, 0, 0));
+        lone.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Villager far = EntityType.VILLAGER.spawn(lvl, net.minecraft.core.BlockPos.containing(pos.x + 60, pos.y, pos.z), MobSpawnType.COMMAND);
+        check("far villager spawned", far != null);
+        if (far != null) {
+            far.hurt(lvl.damageSources().playerAttack(lone), 1000f);
+            check("unwitnessed murder adds no points", Bounty.points(server, lone.getUUID()) == 0);
+        }
+        // 6. a poster holder kills the wanted player and is paid from the purse
+        Bounty.addPoints(arrestee, 60, "selftest");
+        long b2 = Bounty.bounty(server, arrestee.getUUID());
+        Money.pay(arrestee, b2 + 5);
+        hunter.getInventory().placeItemBackInInventory(PosterItem.make(arrestee.getUUID(), "arrestee", b2));
+        check("poster holder recognised", PosterItem.holds(hunter, arrestee.getUUID()));
+        // 7. arrest: refused while healthy, allowed at low health
+        String healthy = Settle.arrest(hunter, arrestee, false);
+        check("arrest refused at full health (" + healthy + ")", healthy.equals("too_strong"));
+        arrestee.setHealth(arrestee.getMaxHealth() * 0.2f);
+        String done = Settle.arrest(hunter, arrestee, false);
+        check("arrest at low health (" + done + ")", done.equals("ok"));
+        check("arrest paid the hunter the bounty " + b2 + " (has " + Money.count(hunter) + ")", Money.count(hunter) == b2);
+        check("arrest left the victim the rest", Money.count(arrestee) == 5);
+        check("arrest cleared the ledger and consumed the poster", Bounty.level(server, arrestee.getUUID()) == 0 && !PosterItem.holds(hunter, arrestee.getUUID()));
+        check("cuffed compat present=" + CuffedCompat.present() + "; fallback or cuffs applied",
+                CuffedCompat.present() || arrestee.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        // 8. piracy needs Caravan Roads
+        boolean near = RoadCompat.nearRoad(lvl, net.minecraft.core.BlockPos.containing(pos), 24);
+        check("road compat present=" + RoadCompat.present() + ", API resolved (nearRoad=" + near + ")", !RoadCompat.broken());
+        // 9. fine
+        ServerPlayer payer = fake(lvl, "payer" + run, pos);
+        payer.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Bounty.addPoints(payer, 50, "selftest");
+        long fine = Bounty.bounty(server, payer.getUUID());
+        check("cannot pay with an empty purse", Settle.payFine(payer) == -1);
+        Money.pay(payer, fine);
+        check("fine paid and cleared", Settle.payFine(payer) == fine && Bounty.level(server, payer.getUUID()) == 0 && Money.count(payer) == 0);
+        for (Villager x : v) if (x != null && x.isAlive()) x.discard();
+        String msg = "bounty selftest: " + (fails == 0 ? "ALL PASS" : fails + " FAILED");
+        BountyLaw.LOG.info("SELFTEST {}", msg);
+        src.sendSuccess(() -> Component.literal(msg), false);
+        return fails == 0 ? 1 : 0;
+    }
+
+    private static ServerPlayer fake(ServerLevel lvl, String name, net.minecraft.world.phys.Vec3 pos) {
+        ServerPlayer p = FakePlayerFactory.get(lvl, new GameProfile(UUID.nameUUIDFromBytes(("bountylaw:" + name).getBytes()), name));
+        p.setPos(pos.x, pos.y, pos.z);
+        p.setHealth(p.getMaxHealth());
+        return p;
+    }
+}

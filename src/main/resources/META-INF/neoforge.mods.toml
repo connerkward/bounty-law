@@ -1,0 +1,49 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/connerkward/bounty-law/issues"
+
+[[mods]]
+modId = "tradewind_bounty_law"
+version = "${version}"
+displayName = "Bounty Law"
+displayURL = "https://github.com/connerkward/bounty-law"
+authors = "Conner Ward"
+description = '''
+Crimes against villagers and trade-route traders build a bounty on you. Wanted posters, a Bounty Board, villagers who refuse to trade, golems that hunt you, and hooks for a faction to enforce the law. Optional compat with Tradewind Currency, Caravan Roads and Cuffed Ported.
+'''
+
+[[dependencies.tradewind_bounty_law]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tradewind_bounty_law]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.tradewind_bounty_law]]
+modId = "tradewind_currency"
+type = "optional"
+versionRange = "[0.1.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.tradewind_bounty_law]]
+modId = "tradewind_caravan_roads"
+type = "optional"
+versionRange = "[2.0.0,)"
+ordering = "AFTER"
+side = "SERVER"
+
+[[dependencies.tradewind_bounty_law]]
+modId = "cuffed_ported"
+type = "optional"
+versionRange = "[1.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
